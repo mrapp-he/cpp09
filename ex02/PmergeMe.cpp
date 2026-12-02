@@ -6,7 +6,7 @@
 /*   By: mrapp-he <mrapp-he@student.42lisboa.com>   +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/30 20:30:00 by mrapp-he          #+#    #+#             */
-/*   Updated: 2026/11/17 22:39:25 by mrapp-he         ###   ########.fr       */
+/*   Updated: 2026/12/02 03:13:18 by mrapp-he         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -53,7 +53,7 @@ void PmergeMe::printBefore(void) const {
 		if (i + 1 < this->_vector.size())
 			std::cout << " ";
 	}
-	std::cout << std::endl;
+	std::cout << '\n';
 }
 
 void PmergeMe::printAfter(const std::vector<int>& sorted) const {
@@ -63,13 +63,13 @@ void PmergeMe::printAfter(const std::vector<int>& sorted) const {
 		if (i + 1 < sorted.size())
 			std::cout << " ";
 	}
-	std::cout << std::endl;
+	std::cout << '\n';
 }
 
 std::vector<std::size_t> PmergeMe::buildInsertionOrder(std::size_t count) const {
 	std::vector<std::size_t> order;
 	if (count == 0)
-		return order;
+		return (order);
 
 	order.push_back(1);
 	std::size_t prev = 1;
@@ -92,7 +92,7 @@ std::vector<std::size_t> PmergeMe::buildInsertionOrder(std::size_t count) const 
 			order.push_back(idx);
 		prev = upper;
 	}
-	return order;
+	return (order);
 }
 
 void PmergeMe::run(int ac, char **av) {
@@ -109,6 +109,6 @@ void PmergeMe::run(int ac, char **av) {
 
 	printAfter(sortedVector);
 
-	std::cout << "Time to process a range of " << this->_vector.size() << " elements with std::vector : " << vectorUs << " us" << std::endl;
-	std::cout << "Time to process a range of " << this->_deque.size() << " elements with std::deque  : " << dequeUs << " us" << std::endl;
+	std::cout << "Time to process a range of " << this->_vector.size() << " elements with std::vector : " << vectorUs << " us" << '\n';
+	std::cout << "Time to process a range of " << this->_deque.size() << " elements with std::deque  : " << dequeUs << " us" << '\n';
 }

@@ -6,7 +6,7 @@
 /*   By: mrapp-he <mrapp-he@student.42lisboa.com>   +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/30 20:20:00 by mrapp-he          #+#    #+#             */
-/*   Updated: 2026/11/12 17:03:24 by mrapp-he         ###   ########.fr       */
+/*   Updated: 2026/12/02 03:13:14 by mrapp-he         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,7 +25,7 @@ RPN::RPN(std::string expression) {
 		}
 		if (c == '+' || c == '-' || c == '*' || c == '/') {
 			if (this->_container.size() < 2) {
-				std::cerr << "Error: Not enough operands" << std::endl;
+				std::cerr << "Error: Not enough operands" << '\n';
 				std::exit(1);
 			}
 			int right = this->_container.back();
@@ -44,7 +44,7 @@ RPN::RPN(std::string expression) {
 					break;
 				case '/':
 					if (right == 0) {
-						std::cerr << "Error: Division by zero" << std::endl;
+						std::cerr << "Error: Division by zero" << '\n';
 						std::exit(1);
 					}
 					this->_container.push_back(left / right);
@@ -52,14 +52,14 @@ RPN::RPN(std::string expression) {
 			}
 			continue;
 		}
-		std::cerr << "Error: Invalid token" << std::endl;
+		std::cerr << "Error: Invalid token" << '\n';
 		std::exit(1);
 	}
 	if (this->_container.size() != 1) {
-		std::cerr << "Error: Invalid expression" << std::endl;
+		std::cerr << "Error: Invalid expression" << '\n';
 		std::exit(1);
 	}
-	std::cout << this->_container.back() << std::endl;
+	std::cout << this->_container.back() << '\n';
 }
 
 RPN::RPN(const RPN& other) : _container(other._container) {}

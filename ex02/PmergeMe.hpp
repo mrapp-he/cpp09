@@ -6,7 +6,7 @@
 /*   By: mrapp-he <mrapp-he@student.42lisboa.com>   +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/30 20:30:00 by mrapp-he          #+#    #+#             */
-/*   Updated: 2026/11/17 22:26:23 by mrapp-he         ###   ########.fr       */
+/*   Updated: 2026/12/02 03:21:33 by mrapp-he         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -70,7 +70,7 @@ template <typename Container>
 Container PmergeMe::fordJohnson(const Container& input) const {
 	const std::size_t n = input.size();
 	if (n <= 1)
-		return input;
+		return (input);
 
 	std::vector<t_pair> pairs;
 	std::size_t i = 0;
@@ -124,7 +124,7 @@ Container PmergeMe::fordJohnson(const Container& input) const {
 
 	if (n % 2 != 0)
 		binaryInsert<Container>(chain, input[n - 1], 0, chain.size());
-	return chain;
+	return (chain);
 }
 
 template <typename Container>

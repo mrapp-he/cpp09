@@ -26,8 +26,8 @@ class BitcoinExchange {
 		void loadDatabase(void);
 	public:
 		BitcoinExchange(void);
-		BitcoinExchange(BitcoinExchange&);
-		BitcoinExchange& operator=(BitcoinExchange&);
+		BitcoinExchange(const BitcoinExchange& other);
+		BitcoinExchange& operator=(const BitcoinExchange& other);
 		~BitcoinExchange(void);
 		void processInputFile(const std::string& filename) const;
 		void convert(const std::string& date, double amount) const;
