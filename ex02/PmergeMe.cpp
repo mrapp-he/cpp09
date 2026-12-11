@@ -6,13 +6,39 @@
 /*   By: mrapp-he <mrapp-he@student.42lisboa.com>   +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/30 20:30:00 by mrapp-he          #+#    #+#             */
-/*   Updated: 2026/12/02 03:13:18 by mrapp-he         ###   ########.fr       */
+/*   Updated: 2026/12/11 16:42:13 by mrapp-he         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "PmergeMe.hpp"
 
 PmergeMe::PmergeMe(void) {}
+
+PmergeMe::PmergeMe(int ac, char **av) {
+	for (int i = 1; i < ac; ++i) {
+		std::string token(av[i]);
+		if (token.empty())
+			throw std::runtime_error("empty argument token");
+		char *end = NULL;
+		long value = std::strtol(token.c_str(), &end, 10);
+		if (*end != '\0')
+			throw std::runtime_error("invalid integer token: " + token);
+		if (value <= 0)
+			throw std::runtime_error("value must be a positive integer: " + token);
+		if (value > INT_MAX)
+			throw std::runtime_error("value out of int range: " + token);
+		this->_vector.push_back(static_cast<int>(value));
+		this->_deque.push_back(static_cast<int>(value));
+	}
+	this->print("Before: ", this->_vector);
+	std::vector<int> sortedVector;
+	std::deque<int> sortedDeque;
+	double vectorUs = this->timeFordJohnson<std::vector<int> >(this->_vector, sortedVector);
+	double dequeUs = this->timeFordJohnson<std::deque<int> >(this->_deque, sortedDeque);
+	this->print("After:  ", sortedVector); 
+	std::cout << "Time to process a range of " << this->_vector.size() << " elements with std::vector : " << vectorUs << " us" << '\n';
+	std::cout << "Time to process a range of " << this->_deque.size() << " elements with std::deque  : " << dequeUs << " us" << '\n';
+}
 
 PmergeMe::PmergeMe(const PmergeMe& other) : _vector(other._vector), _deque(other._deque) {}
 
@@ -26,89 +52,47 @@ PmergeMe& PmergeMe::operator=(const PmergeMe& other) {
 
 PmergeMe::~PmergeMe(void) {}
 
-void PmergeMe::parseInput(int ac, char **av) {
-	if (ac < 2)
-		throw std::runtime_error("Error: missing input sequence");
-	for (int i = 1; i < ac; ++i) {
-		std::string token(av[i]);
-		if (token.empty())
-			throw std::runtime_error("Error: empty argument token");
-		char *end = NULL;
-		long value = std::strtol(token.c_str(), &end, 10);
-		if (*end != '\0')
-			throw std::runtime_error("Error: invalid integer token: " + token);
-		if (value <= 0)
-			throw std::runtime_error("Error: value must be a positive integer: " + token);
-		if (value > INT_MAX)
-			throw std::runtime_error("Error: value out of int range: " + token);
-		this->_vector.push_back(static_cast<int>(value));
-		this->_deque.push_back(static_cast<int>(value));
-	}
-}
-
-void PmergeMe::printBefore(void) const {
-	std::cout << "Before: ";
-	for (std::size_t i = 0; i < this->_vector.size(); ++i) {
-		std::cout << this->_vector[i];
-		if (i + 1 < this->_vector.size())
+void PmergeMe::print(const std::string& when, const std::vector<int>& values) const {
+	std::cout << when;
+	for (std::size_t i = 0; i < values.size(); ++i) {
+		std::cout << values[i];
+		if (i + 1 < values.size())
 			std::cout << " ";
 	}
 	std::cout << '\n';
 }
 
-void PmergeMe::printAfter(const std::vector<int>& sorted) const {
-	std::cout << "After:  ";
-	for (std::size_t i = 0; i < sorted.size(); ++i) {
-		std::cout << sorted[i];
-		if (i + 1 < sorted.size())
-			std::cout << " ";
-	}
-	std::cout << '\n';
-}
+std::vector<std::size_t> PmergeMe::jacobsthalSequence(std::size_t count) const {
+    std::vector<std::size_t> order;
 
-std::vector<std::size_t> PmergeMe::buildInsertionOrder(std::size_t count) const {
-	std::vector<std::size_t> order;
-	if (count == 0)
-		return (order);
+    order.reserve(count);
 
-	order.push_back(1);
-	std::size_t prev = 1;
-	std::size_t j0 = 1;
-	std::size_t j1 = 1;
+    if (count == 0)
+        return order;
 
-	while (prev < count) {
-		std::size_t j2 = j1 + 2 * j0;
-		j0 = j1;
-		j1 = j2;
+    order.push_back(1);
 
-		if (j1 <= prev)
-			continue;
+    std::size_t previous = 1;
+    std::size_t j_prev = 1;
+    std::size_t j = 3;
 
-		std::size_t upper = j1;
-		if (upper > count)
-			upper = count;
+    while (previous < count) {
+        const std::size_t upper = std::min(j, count);
 
-		for (std::size_t idx = upper; idx > prev; --idx)
-			order.push_back(idx);
-		prev = upper;
-	}
+        for (std::size_t i = upper; i > previous; --i)
+            order.push_back(i);
+
+        previous = upper;
+        if (previous == count)
+            break;
+
+        if (j_prev > (count - j) / 2)
+            j = count;
+        else {
+            const std::size_t next = j + 2 * j_prev;
+            j_prev = j;
+            j = next;
+        }
+    }
 	return (order);
-}
-
-void PmergeMe::run(int ac, char **av) {
-	this->_vector.clear();
-	this->_deque.clear();
-	parseInput(ac, av);
-
-	printBefore();
-
-	std::vector<int> sortedVector;
-	std::deque<int> sortedDeque;
-	double vectorUs = timeFordJohnson<std::vector<int> >(this->_vector, sortedVector);
-	double dequeUs = timeFordJohnson<std::deque<int> >(this->_deque, sortedDeque);
-
-	printAfter(sortedVector);
-
-	std::cout << "Time to process a range of " << this->_vector.size() << " elements with std::vector : " << vectorUs << " us" << '\n';
-	std::cout << "Time to process a range of " << this->_deque.size() << " elements with std::deque  : " << dequeUs << " us" << '\n';
 }

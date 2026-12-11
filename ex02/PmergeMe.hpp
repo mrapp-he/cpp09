@@ -6,7 +6,7 @@
 /*   By: mrapp-he <mrapp-he@student.42lisboa.com>   +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/30 20:30:00 by mrapp-he          #+#    #+#             */
-/*   Updated: 2026/12/02 03:21:33 by mrapp-he         ###   ########.fr       */
+/*   Updated: 2026/12/11 14:59:39 by mrapp-he         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,10 +35,8 @@ class PmergeMe {
 		std::vector<int> _vector;
 		std::deque<int> _deque;
 
-		void parseInput(int ac, char **av);
-		void printBefore(void) const;
-		void printAfter(const std::vector<int>& sorted) const;
-		std::vector<std::size_t> buildInsertionOrder(std::size_t count) const;
+		void print(const std::string& when, const std::vector<int>& values) const;
+		std::vector<std::size_t> jacobsthalSequence(std::size_t count) const;
 
 		template <typename Container>
 		void binaryInsert(Container& chain, int value, std::size_t begin, std::size_t end) const;
@@ -48,10 +46,10 @@ class PmergeMe {
 		double timeFordJohnson(const Container& source, Container& out) const;
 	public:
 		PmergeMe(void);
+		PmergeMe(int ac, char **av);
 		PmergeMe(const PmergeMe& other);
 		PmergeMe& operator=(const PmergeMe& other);
 		~PmergeMe(void);
-		void run(int ac, char **av);
 };
 
 template <typename Container>
@@ -89,15 +87,16 @@ Container PmergeMe::fordJohnson(const Container& input) const {
 	for (std::size_t j = 0; j < pairs.size(); ++j)
 		largeValues.push_back(pairs[j].large);
 
-	Container sortedLarge = fordJohnson<Container>(largeValues);
+	Container sortedLarge = this->fordJohnson<Container>(largeValues);
 
-	std::vector<t_pair> remainingPairs(pairs);
 	std::vector<t_pair> orderedPairs;
+	std::vector<bool> usedPair(pairs.size(), false);
+	orderedPairs.reserve(pairs.size());
 	for (std::size_t j = 0; j < sortedLarge.size(); ++j) {
-		for (std::size_t k = 0; k < remainingPairs.size(); ++k) {
-			if (remainingPairs[k].large == sortedLarge[j]) {
-				orderedPairs.push_back(remainingPairs[k]);
-				remainingPairs.erase(remainingPairs.begin() + k);
+		for (std::size_t k = 0; k < pairs.size(); ++k) {
+			if (!usedPair[k] && pairs[k].large == sortedLarge[j]) {
+				orderedPairs.push_back(pairs[k]);
+				usedPair[k] = true;
 				break;
 			}
 		}
@@ -105,32 +104,30 @@ Container PmergeMe::fordJohnson(const Container& input) const {
 
 	Container chain = sortedLarge;
 	if (!orderedPairs.empty()) {
-		std::size_t partnerPos = 0;
-		while (partnerPos < chain.size() && chain[partnerPos] != orderedPairs[0].large)
-			++partnerPos;
-		binaryInsert<Container>(chain, orderedPairs[0].small, 0, partnerPos);
+		typename Container::iterator partnerIt = std::lower_bound(chain.begin(), chain.end(), orderedPairs[0].large);
+		std::size_t partnerPos = static_cast<std::size_t>(partnerIt - chain.begin());
+		this->binaryInsert<Container>(chain, orderedPairs[0].small, 0, partnerPos);
 
-		std::vector<std::size_t> order = buildInsertionOrder(orderedPairs.size() - 1);
+		std::vector<std::size_t> order = this->jacobsthalSequence(orderedPairs.size() - 1);
 		for (std::size_t idx = 0; idx < order.size(); ++idx) {
 			std::size_t pairIndex = order[idx];
 			if (pairIndex >= orderedPairs.size())
 				continue;
-			partnerPos = 0;
-			while (partnerPos < chain.size() && chain[partnerPos] != orderedPairs[pairIndex].large)
-				++partnerPos;
-			binaryInsert<Container>(chain, orderedPairs[pairIndex].small, 0, partnerPos);
+			partnerIt = std::lower_bound(chain.begin(), chain.end(), orderedPairs[pairIndex].large);
+			partnerPos = static_cast<std::size_t>(partnerIt - chain.begin());
+			this->binaryInsert<Container>(chain, orderedPairs[pairIndex].small, 0, partnerPos);
 		}
 	}
 
 	if (n % 2 != 0)
-		binaryInsert<Container>(chain, input[n - 1], 0, chain.size());
+		this->binaryInsert<Container>(chain, input[n - 1], 0, chain.size());
 	return (chain);
 }
 
 template <typename Container>
 double PmergeMe::timeFordJohnson(const Container& source, Container& out) const {
 	std::clock_t start = std::clock();
-	out = fordJohnson<Container>(source);
+	out = this->fordJohnson<Container>(source);
 	std::clock_t end = std::clock();
 	return (static_cast<double>(end - start) * 1000000.0 / CLOCKS_PER_SEC);
 }

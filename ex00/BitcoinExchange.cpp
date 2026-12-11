@@ -6,7 +6,7 @@
 /*   By: mrapp-he <mrapp-he@student.42lisboa.com>   +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/17 16:09:26 by mrapp-he          #+#    #+#             */
-/*   Updated: 2026/12/02 03:23:59 by mrapp-he         ###   ########.fr       */
+/*   Updated: 2026/12/11 02:09:54 by mrapp-he         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,29 +22,15 @@ static std::string trim(const std::string& str) {
 	return (str.substr(start, end - start + 1));
 }
 
-BitcoinExchange::BitcoinExchange(void) {
-	this->loadDatabase();
-}
+BitcoinExchange::BitcoinExchange(void) {}
 
-BitcoinExchange::BitcoinExchange(const BitcoinExchange& other) : _container(other._container) {}
-
-BitcoinExchange& BitcoinExchange::operator=(const BitcoinExchange& other) {
-	if (this != &other)
-		this->_container = other._container;
-	return (*this);
-}
-
-BitcoinExchange::~BitcoinExchange(void) {}
-
-void BitcoinExchange::loadDatabase(void) {
-	std::ifstream inputFile("data.csv");
+BitcoinExchange::BitcoinExchange(const std::string& filename) {
+	std::ifstream dataFile("data.csv");
 	std::string line, date, value;
 
-	if (!inputFile.is_open()) {
-		std::cout << "Error: could not open database file." << '\n';
-		return ;
-	}
-	while (std::getline(inputFile, line)) {
+	if (!dataFile.is_open())
+		throw std::runtime_error("could not open data file.");
+	while (std::getline(dataFile, line)) {
 		if (trim(line) == "date,exchange_rate")
 			continue;
 		if (line.empty())
@@ -56,51 +42,56 @@ void BitcoinExchange::loadDatabase(void) {
 		value = trim(line.substr(commaPos + 1));
 		if (date.empty() || value.empty())
 			continue;
-		this->_container[date] = std::strtod(value.c_str(), NULL);
+		this->_db[date] = std::strtod(value.c_str(), NULL);
 	}
-	inputFile.close();
+	dataFile.close();
+	this->processInputFile(filename);
 }
 
-void BitcoinExchange::convert(const std::string& date, double amount) const {
-	std::stringstream ss(date);
-	bool isLeapYear;
-	int year, month, day;
-	char dash[2];
+BitcoinExchange::BitcoinExchange(const BitcoinExchange& other) : _db(other._db) {}
 
-	if (date.length() != 10 || date[4] != '-' || date[7] != '-') {
-		std::cout << "Error: bad input => " << date << '\n';
-		return ;
+BitcoinExchange& BitcoinExchange::operator=(const BitcoinExchange& other) {
+	if (this != &other)
+		this->_db = other._db;
+	return (*this);
+}
+
+BitcoinExchange::~BitcoinExchange(void) {}
+
+void BitcoinExchange::convert(const std::string& date, double amount) const {
+	char *endPtr;
+	long year, month, day;
+	int daysPerMonth[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+	if (date.length() != 10 || date[4] != '-' || date[7] != '-')
+		throw std::runtime_error("bad input => " + date);
+	for (int i = 0; i < 10; ++i) {
+		if (i != 4 && i != 7 && (date[i] < '0' || date[i] > '9'))
+			throw std::runtime_error("bad input => " + date);
 	}
-	ss >> year >> dash[0] >> month >> dash[1] >> day;
-	if (ss.fail() || !ss.eof() || dash[0] != '-' || dash[1] != '-' || year < 0 || month < 1 || month > 12 || day < 1 || day > 31) {
-		std::cout << "Error: bad input => " << date << '\n';
-		return ;
-	}
-	isLeapYear = (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
-	if (month == 2 && ((isLeapYear && day > 29) || (!isLeapYear && day > 28))) {
-		std::cout << "Error: bad input => " << date << '\n';
-		return ;
-	}
-	if ((month == 4 || month == 6 || month == 9 || month == 11) && day > 30) {
-		std::cout << "Error: bad input => " << date << '\n';
-		return ;
-	}
-	std::map<std::string, double>::const_iterator it = this->_container.lower_bound(date);
-	if (it == this->_container.end() || it->first > date) {
-		if (it == this->_container.begin()) {
-			std::cout << "Error: bad input => " << date << '\n';
-			return ;
-		}
+	year = std::strtol(date.substr(0, 4).c_str(), &endPtr, 10);
+	if (*endPtr != '\0')
+		throw std::runtime_error("bad input => " + date);
+	month = std::strtol(date.substr(5, 2).c_str(), &endPtr, 10);
+	if (*endPtr != '\0')
+		throw std::runtime_error("bad input => " + date);
+	day = std::strtol(date.substr(8, 2).c_str(), &endPtr, 10);
+	if (*endPtr != '\0')
+		throw std::runtime_error("bad input => " + date);
+	if (year < 0 || month < 1 || month > 12 || day < 1 || day > 31)
+		throw std::runtime_error("bad input => " + date);
+	daysPerMonth[1] += (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
+	if (day > daysPerMonth[month - 1])
+		throw std::runtime_error("bad input => " + date);
+	std::map<std::string, double>::const_iterator it = this->_db.lower_bound(date);
+	if (it == this->_db.begin() && it->first > date)
+		throw std::runtime_error("bad input => " + date);
+	if (it == this->_db.end() || it->first > date)
 		--it;
-	}
-	if (amount < 0) {
-		std::cout << "Error: not a positive number." << '\n';
-		return ;
-	}
-	if (amount > 1000) {
-		std::cout << "Error: too large a number." << '\n';
-		return ;
-	}
+	if (amount < 0)
+		throw std::runtime_error("not a positive number.");
+	if (amount > 1000)
+		throw std::runtime_error("too large a number.");
 	std::cout << date << " => " << amount << " = " << amount * it->second << '\n';
 }
 
@@ -111,32 +102,28 @@ void BitcoinExchange::processInputFile(const std::string& filename) const {
 	char* endPtr;
 	double amount;
 
-	if (!inputFile.is_open()) {
-		std::cout << "Error: could not open file." << '\n';
-		return ;
-	}
+	if (!inputFile.is_open())
+		throw std::runtime_error("could not open input file.");
 	while (std::getline(inputFile, line)) {
-		if (trim(line) == "date | value")
-			continue;
-		if (line.empty())
-			continue ;
-		pipePos = line.find('|');
-		if (pipePos == std::string::npos) {
-			std::cout << "Error: bad input => " << line << '\n';
-			continue ;
+		try {
+			if (trim(line) == "date | value")
+				continue;
+			if (line.empty())
+				continue;
+			pipePos = line.find('|');
+			if (pipePos == std::string::npos)
+				throw std::runtime_error("bad input => " + line);
+			date = trim(line.substr(0, pipePos));
+			valueStr = trim(line.substr(pipePos + 1));
+			if (date.empty() || valueStr.empty())
+				throw std::runtime_error("bad input => " + line);
+			amount = std::strtod(valueStr.c_str(), &endPtr);
+			if (*endPtr != '\0' || amount != amount)
+				throw std::runtime_error("bad input => " + line);
+			this->convert(date, amount);
+		} catch (const std::runtime_error& error) {
+			std::cout << "Error: " << error.what() << '\n';
 		}
-		date = trim(line.substr(0, pipePos));
-		valueStr = trim(line.substr(pipePos + 1));
-		if (date.empty() || valueStr.empty()) {
-			std::cout << "Error: bad input => " << line << '\n';
-			continue ;
-		}
-		amount = std::strtod(valueStr.c_str(), &endPtr);
-		if (*endPtr != '\0' || amount != amount) {
-			std::cout << "Error: bad input => " << line << '\n';
-			continue ;
-		}
-		this->convert(date, amount);
 	}
 	inputFile.close();
 }
